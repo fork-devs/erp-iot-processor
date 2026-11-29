@@ -36,6 +36,7 @@ class KafkaConsumerWorker:
 
     async def start(self) -> None:
         """Initialize consumer and producer connections, starting background loop."""
+        kafka_kwargs = self._settings.kafka_client_kwargs()
         if self._consumer is None:
             self._consumer = AIOKafkaConsumer(
                 self._settings.KAFKA_TELEMETRY_TOPIC,
@@ -43,10 +44,12 @@ class KafkaConsumerWorker:
                 group_id=self._settings.KAFKA_GROUP_ID,
                 enable_auto_commit=False,
                 auto_offset_reset=self._settings.KAFKA_AUTO_OFFSET_RESET,
+                **kafka_kwargs,
             )
         if self._producer is None:
             self._producer = AIOKafkaProducer(
                 bootstrap_servers=self._settings.kafka_broker_list,
+                **kafka_kwargs,
             )
 
         await self._consumer.start()
