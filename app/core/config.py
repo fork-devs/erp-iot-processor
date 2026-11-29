@@ -14,6 +14,11 @@ class Settings(BaseSettings):
 
     # Kafka Consumer settings
     KAFKA_BROKERS: str = Field(default="localhost:9092", description="Comma-separated Kafka brokers")
+    KAFKA_SECURITY_PROTOCOL: str = Field(default="PLAINTEXT", description="Kafka security protocol (PLAINTEXT, SSL, SASL_SSL)")
+    KAFKA_SASL_MECHANISM: str = Field(default="SCRAM-SHA-256", description="Kafka SASL mechanism (PLAIN, SCRAM-SHA-256, SCRAM-SHA-512)")
+    KAFKA_SASL_USERNAME: str = Field(default="", description="Kafka SASL username")
+    KAFKA_SASL_PASSWORD: str = Field(default="", description="Kafka SASL password")
+    KAFKA_CA_CERT_PEM: str = Field(default="", description="Optional PEM CA certificate for TLS")
     KAFKA_GROUP_ID: str = Field(default="erp-iot-processor-group", description="Consumer group ID")
     KAFKA_TELEMETRY_TOPIC: str = Field(default="telemetry.raw", description="Raw telemetry input topic")
     KAFKA_DLQ_TOPIC: str = Field(default="telemetry.dlq", description="Dead letter queue topic")
@@ -55,6 +60,26 @@ class Settings(BaseSettings):
     @property
     def kafka_broker_list(self) -> List[str]:
         return [b.strip() for b in self.KAFKA_BROKERS.split(",") if b.strip()]
+
+    def kafka_client_kwargs(self) -> dict:
+        """Build TLS/SASL keyword arguments for aiokafka when SSL or SASL_SSL is enabled."""
+        proto = self.KAFKA_SECURITY_PROTOCOL.strip().upper()
+        if proto not in {"SSL", "SASL_SSL"}:
+            return {}
+        import ssl
+
+        ca_pem = self.KAFKA_CA_CERT_PEM.replace("\\n", "\n").strip()
+        ssl_ctx = ssl.create_default_context(cadata=ca_pem) if ca_pem else ssl.create_default_context()
+        kwargs: dict = {"security_protocol": proto, "ssl_context": ssl_ctx}
+        if proto == "SASL_SSL" and self.KAFKA_SASL_USERNAME:
+            kwargs.update(
+                {
+                    "sasl_mechanism": self.KAFKA_SASL_MECHANISM.strip().upper(),
+                    "sasl_plain_username": self.KAFKA_SASL_USERNAME,
+                    "sasl_plain_password": self.KAFKA_SASL_PASSWORD,
+                }
+            )
+        return kwargs
 
     @property
     def timescale_dsn(self) -> str:
