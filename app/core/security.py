@@ -46,6 +46,7 @@ def verify_access_token_and_extract_tenant(token: str) -> str:
                 "require": ["exp", "sub", "tenant_id"],
                 "verify_signature": True,
                 "verify_exp": True,
+                "verify_aud": False,
             },
         }
         if settings.JWT_ISSUER:
