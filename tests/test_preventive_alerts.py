@@ -41,6 +41,7 @@ def schedule():
     return {
         "branch_id": str(uuid4()), "scheduled_start": start.isoformat(),
         "scheduled_end": (start + timedelta(hours=1)).isoformat(),
+        "bay_number": 2, "technician_id": str(uuid4()),
     }
 
 
@@ -109,6 +110,13 @@ def fleet_response(monkeypatch, reply):
     )
 
 
+async def test_scheduling_requires_bay_and_technician(client, repository, alert, schedule):
+    del schedule["technician_id"]
+    response = await client.post(f"{PATH}/{alert.id}/schedule-service", headers=headers(), json=schedule)
+    assert response.status_code == 422
+    repository.claim_scheduling.assert_not_awaited()
+
+
 async def test_scheduling_uses_alert_data_and_replay_keeps_one_appointment(client, repository, alert, schedule, monkeypatch):
     repository.get.return_value = alert
     repository.claim_scheduling.return_value = "lease"
@@ -119,10 +127,12 @@ async def test_scheduling_uses_alert_data_and_replay_keeps_one_appointment(clien
         fleet_requests.append(request)
         payload = json.loads(request.content)
         assert request.method == "PUT"
-        assert "/api/v1/fleet/appointments/from-alerts/" in request.url.path
+        assert "/api/v1/appointments/from-alerts/" in request.url.path
         assert request.headers["X-Tenant-ID"] == TENANT
         assert payload["vehicleId"] == alert.vehicle_id
         assert payload["branchId"] == schedule["branch_id"]
+        assert payload["bayNumber"] == schedule["bay_number"]
+        assert payload["technicianId"] == schedule["technician_id"]
         assert payload["notes"] == "P0300: Misfire detected"
         return httpx.Response(200, json={"id": str(appointment_id)})
 

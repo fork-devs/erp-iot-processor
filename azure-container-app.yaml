@@ -59,13 +59,13 @@ properties:
         probes:
           - type: Liveness
             httpGet:
-              path: /health
+              path: /healthz
               port: 8088
             initialDelaySeconds: 15
             periodSeconds: 15
           - type: Readiness
             httpGet:
-              path: /health
+              path: /healthz
               port: 8088
             initialDelaySeconds: 10
             periodSeconds: 10

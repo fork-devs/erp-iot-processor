@@ -72,13 +72,11 @@ class ScheduleService(BaseModel):
     branch_id: UUID
     scheduled_start: AwareDatetime
     scheduled_end: AwareDatetime
-    bay_number: int | None = Field(default=None, gt=0, le=2147483647)
-    technician_id: UUID | None = None
+    bay_number: int = Field(gt=0, le=2147483647)
+    technician_id: UUID
 
     @model_validator(mode="after")
     def validate_period(self):
-        if (self.bay_number is None) != (self.technician_id is None):
-            raise ValueError("Select both a bay and a technician")
         self.scheduled_start = self.scheduled_start.astimezone(timezone.utc)
         self.scheduled_end = self.scheduled_end.astimezone(timezone.utc)
         if self.scheduled_end <= self.scheduled_start:

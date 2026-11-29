@@ -52,7 +52,7 @@ async def list_alerts(
         try:
             async with AsyncClient(timeout=8, follow_redirects=False, trust_env=False) as client:
                 response = await client.get(
-                    f"{base_url}/api/v1/fleet/vehicles/customer/{customer_id}",
+                    f"{base_url}/api/v1/vehicles/customer/{customer_id}",
                     headers={"Authorization": f"Bearer {user.token}", "X-Tenant-ID": user.tenant_id},
                 )
                 response.raise_for_status()
@@ -102,7 +102,7 @@ async def schedule_service(alert_id: str, request: ScheduleService, user: Worksh
     try:
         async with AsyncClient(timeout=10, follow_redirects=False, trust_env=False) as client:
             response = await client.put(
-                f"{base_url}/api/v1/fleet/appointments/from-alerts/{alert_key}",
+                f"{base_url}/api/v1/appointments/from-alerts/{alert_key}",
                 headers={"Authorization": f"Bearer {user.token}", "X-Tenant-ID": user.tenant_id},
                 json={
                     "branchId": str(request.branch_id),
@@ -111,7 +111,7 @@ async def schedule_service(alert_id: str, request: ScheduleService, user: Worksh
                     "scheduledEnd": request.scheduled_end.isoformat(),
                     "notes": f"{alert.code}: {alert.description}"[:500],
                     "bayNumber": request.bay_number,
-                    "technicianId": str(request.technician_id) if request.technician_id is not None else None,
+                    "technicianId": str(request.technician_id),
                 },
             )
         if 400 <= response.status_code < 500 and response.status_code not in (408, 429):
