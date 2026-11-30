@@ -16,6 +16,8 @@ ENGINE_RPM_OVERREV_LIMIT = 6000
 BATTERY_VOLTAGE_LOW_LIMIT = 11.8
 BATTERY_VOLTAGE_CRITICAL_LIMIT = 10.5
 FUEL_LEVEL_LOW_PERCENT = 5.0
+BRAKE_WEAR_WARNING_PERCENT = 88.0
+TRANSMISSION_TEMP_CRITICAL_C = 115.0
 
 
 def evaluate_telemetry_packet(packet: TelemetryPacket) -> List[DiagnosticAlert]:
@@ -133,6 +135,30 @@ def evaluate_telemetry_packet(packet: TelemetryPacket) -> List[DiagnosticAlert]:
                 sensor_values={"fuel_level_percent": obd.fuel_level_percent},
             )
         )
+
+    if obd.brake_wear_percent is not None and obd.brake_wear_percent >= BRAKE_WEAR_WARNING_PERCENT:
+        alerts.append(DiagnosticAlert(
+            tenant_id=packet.tenant_id,
+            vehicle_id=packet.vehicle_id,
+            timestamp=packet.timestamp,
+            code="ANOMALY_BRAKE_WEAR_WARNING",
+            severity=DiagnosticSeverity.WARNING,
+            title="Brake Wear Warning",
+            description=f"Brake wear reached {obd.brake_wear_percent:g}%.",
+            sensor_values={"brake_wear_percent": obd.brake_wear_percent},
+        ))
+
+    if obd.transmission_temp_c is not None and obd.transmission_temp_c >= TRANSMISSION_TEMP_CRITICAL_C:
+        alerts.append(DiagnosticAlert(
+            tenant_id=packet.tenant_id,
+            vehicle_id=packet.vehicle_id,
+            timestamp=packet.timestamp,
+            code="ANOMALY_TRANSMISSION_OVERHEAT_CRITICAL",
+            severity=DiagnosticSeverity.CRITICAL,
+            title="Critical Transmission Overheating",
+            description=f"Transmission temperature reached {obd.transmission_temp_c:g}°C.",
+            sensor_values={"transmission_temp_c": obd.transmission_temp_c},
+        ))
 
     return alerts
 
