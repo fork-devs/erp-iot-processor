@@ -124,3 +124,34 @@ def test_evaluate_overrev_and_low_battery():
 
     # Due to P0300 (CRITICAL misfire), status must be CRITICAL
     assert determine_overall_health(alerts) == VehicleHealthStatus.CRITICAL
+
+
+@pytest.mark.parametrize(("field", "boundary", "code", "severity"), [
+    ("brake_wear_percent", 88.0, "ANOMALY_BRAKE_WEAR_WARNING", DiagnosticSeverity.WARNING),
+    ("transmission_temp_c", 115.0, "ANOMALY_TRANSMISSION_OVERHEAT_CRITICAL", DiagnosticSeverity.CRITICAL),
+])
+def test_preventive_sensor_threshold_is_inclusive(field, boundary, code, severity):
+    def evaluate(value):
+        packet = TelemetryPacket(
+            tenant_id="workshop", vehicle_id="vehicle", device_id="device",
+            location=GPSLocation(latitude=0, longitude=0),
+            obd=OBDData(**{field: value}),
+        )
+        return evaluate_telemetry_packet(packet)
+
+    assert evaluate(None) == []
+    assert evaluate(boundary - 0.1) == []
+    for value in (boundary, boundary + 0.1):
+        alert, = evaluate(value)
+        assert (alert.code, alert.severity) == (code, severity)
+        assert alert.sensor_values == {field: value}
+
+
+@pytest.mark.parametrize("data", [
+    {"brake_wear_percent": -0.1},
+    {"brake_wear_percent": 100.1},
+    {"transmission_temp_c": float("inf")},
+])
+def test_invalid_preventive_sensor_values_are_rejected(data):
+    with pytest.raises(ValidationError):
+        OBDData(**data)

@@ -31,6 +31,8 @@ class OBDData(BaseModel):
     fuel_level_percent: Optional[float] = Field(default=None, ge=0.0, le=100.0, description="Fuel level percentage [0, 100]")
     throttle_position: Optional[float] = Field(default=None, ge=0.0, le=100.0, description="Throttle position percentage [0, 100]")
     battery_voltage: Optional[float] = Field(default=None, ge=0.0, le=30.0, description="Battery voltage in Volts")
+    brake_wear_percent: Optional[float] = Field(default=None, ge=0.0, le=100.0, description="Measured brake wear percentage [0, 100]")
+    transmission_temp_c: Optional[float] = Field(default=None, allow_inf_nan=False, description="Measured transmission temperature in Celsius")
     dtcs: List[str] = Field(default_factory=list, description="Diagnostic Trouble Codes (e.g. P0300)")
 
     @field_validator("dtcs", mode="before")
