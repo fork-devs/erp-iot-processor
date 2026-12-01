@@ -43,8 +43,21 @@ _MESSAGES: Dict[str, Dict[str, str]] = {
 
 _DETAIL_TRANSLATIONS_ES: Dict[str, str] = {
     "Missing or invalid Bearer Authorization header": "Falta el encabezado Authorization Bearer o es invalido",
+    "Missing or invalid Bearer authentication token": "Falta el token de autenticacion Bearer o es invalido",
+    "Missing Bearer authentication token": "Falta el token de autenticacion Bearer",
     "Invalid or expired authentication token": "Token de autenticacion invalido o expirado",
+    "Unable to verify authentication token": "No se pudo verificar el token de autenticacion",
+    "Invalid token type for API access": "Tipo de token invalido para acceso a la API",
     "Invalid authentication token claims": "Claims del token de autenticacion invalidos",
+    "Nil tenant UUID is not permitted": "No se permite un UUID de taller nulo",
+    "Invalid X-Tenant-ID header: must be a valid UUID": "Encabezado X-Tenant-ID invalido: debe ser un UUID valido",
+    "X-Tenant-ID header does not match authenticated token tenant": "El encabezado X-Tenant-ID no coincide con el taller del token autenticado",
+    "TimescaleDB repository is unavailable": "El repositorio TimescaleDB no esta disponible",
+    "MongoDB repository is unavailable": "El repositorio MongoDB no esta disponible",
+    "Failed to query telemetry snapshots": "Error al consultar instantaneas de telemetria",
+    "Failed to query latest telemetry snapshot": "Error al consultar la ultima instantanea de telemetria",
+    "Failed to query device telemetry snapshots": "Error al consultar instantaneas de telemetria del dispositivo",
+    "Failed to query registration telemetry snapshots": "Error al consultar instantaneas de telemetria del registro",
     "Failed to query registration DTC alerts": "Error al consultar alertas DTC del registro",
     "Vehicle diagnostics not found": "Diagnostico del vehiculo no encontrado",
     "Request validation failed": "Error de validacion en la solicitud",
@@ -90,7 +103,16 @@ def localize_http_error(status_code: int, detail: str, locale: str) -> Tuple[str
     loc = locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE
     title = _STATUS_TITLES.get(loc, {}).get(status_code) or translate("error.http.default_title", loc)
     if loc == "es":
-        localized_detail = _DETAIL_TRANSLATIONS_ES.get(detail, detail)
+        if detail in _DETAIL_TRANSLATIONS_ES:
+            localized_detail = _DETAIL_TRANSLATIONS_ES[detail]
+        elif detail.startswith("Diagnostic twin for vehicle ") and detail.endswith(" not found"):
+            vid = detail[len("Diagnostic twin for vehicle "):-len(" not found")]
+            localized_detail = f"Gemelo diagnostico para el vehiculo {vid} no encontrado"
+        elif detail.startswith("No telemetry snapshot found for device "):
+            did = detail[len("No telemetry snapshot found for device "):]
+            localized_detail = f"No se encontro instantanea de telemetria para el dispositivo {did}"
+        else:
+            localized_detail = detail
     else:
         localized_detail = detail
     return title, localized_detail
