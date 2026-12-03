@@ -1,6 +1,4 @@
-# =============================================================================
-# MANIFIESTO AZURE CONTAINER APPS (ACA) — ERP IOT PROCESSOR
-# =============================================================================
+# Azure Container Apps manifest for erp-iot-processor
 
 apiVersion: 2024-03-01
 location: eastus2
